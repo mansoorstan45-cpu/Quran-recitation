@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Quran Recitation Practice</title>
+
+<style>
+
+body{
+font-family: Arial;
+background:#0f172a;
+color:white;
+text-align:center;
+padding:20px;
+}
+
+h1{
+color:#22c55e;
+}
+
+.container{
+max-width:700px;
+margin:auto;
+background:#1e293b;
+padding:20px;
+border-radius:12px;
+}
+
+button{
+padding:10px 20px;
+margin:10px;
+border:none;
+border-radius:8px;
+background:#22c55e;
+color:black;
+font-weight:bold;
+cursor:pointer;
+}
+
+button:hover{
+background:#16a34a;
+}
+
+select{
+padding:10px;
+border-radius:6px;
+}
+
+.quran{
+font-size:26px;
+margin:20px;
+direction:rtl;
+}
+
+.result{
+margin-top:20px;
+font-size:20px;
+}
+
+.correct{
+color:#22c55e;
+}
+
+.wrong{
+color:#ef4444;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>Quran Recitation Practice</h1>
+
+<div class="container">
+
+<h3>Select Surah</h3>
+
+<select id="surahSelect">
+<option value="fatiha">Al-Fatiha</option>
+<option value="ikhlas">Al-Ikhlas</option>
+<option value="falaq">Al-Falaq</option>
+<option value="nas">An-Nas</option>
+</select>
+
+<div class="quran" id="ayahText"></div>
+
+<button onclick="startRec()">🎤 Start Reciting</button>
+<button onclick="stopRec()">⏹ Stop</button>
+
+<button onclick="playAudio()">▶ Play Recording</button>
+
+<div class="result" id="result"></div>
+
+<h3>Progress</h3>
+<div id="progress"></div>
+
+</div>
+
+<script>
+
+const quran = {
+
+fatiha:
+"بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ",
+
+ikhlas:
+"قُلْ هُوَ اللَّهُ أَحَدٌ اللَّهُ الصَّمَدُ",
+
+falaq:
+"قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ",
+
+nas:
+"قُلْ أَعُوذُ بِرَبِّ النَّاسِ"
+
+};
+
+let recognition;
+let transcript="";
+let audioRecorder;
+let audioChunks=[];
+let audioBlob;
+
+function loadAyah(){
+
+let surah=document.getElementById("surahSelect").value;
+
+document.getElementById("ayahText").innerText=quran[surah];
+
+}
+
+document.getElementById("surahSelect").addEventListener("change",loadAyah);
+
+loadAyah();
+
+function startRec(){
+
+transcript="";
+
+recognition = new(window.SpeechRecognition || window.webkitSpeechRecognition)();
+
+recognition.lang="ar-SA";
+
+recognition.onresult=function(event){
+
+transcript = event.results[0][0].transcript;
+
+};
+
+recognition.start();
+
+navigator.mediaDevices.getUserMedia({audio:true}).then(stream=>{
+
+audioRecorder=new MediaRecorder(stream);
+
+audioChunks=[];
+
+audioRecorder.ondataavailable=e=>audioChunks.push(e.data);
+
+audioRecorder.start();
+
+});
+
+document.getElementById("result").innerText="Listening...";
+
+}
+
+function stopRec(){
+
+recognition.stop();
+
+audioRecorder.stop();
+
+audioRecorder.onstop=function(){
+
+audioBlob=new Blob(audioChunks);
+
+checkRecitation();
+
+};
+
+}
+
+function checkRecitation(){
+
+let surah=document.getElementById("surahSelect").value;
+
+let correct=quran[surah];
+
+let resultDiv=document.getElementById("result");
+
+if(transcript.includes(correct.substring(0,10))){
+
+resultDiv.innerHTML="<span class='correct'>✅ Good recitation!</span>";
+
+saveProgress(surah);
+
+}
+
+else{
+
+resultDiv.innerHTML="<span class='wrong'>⚠ Some words may be incorrect</span>";
+
+}
+
+}
+
+function playAudio(){
+
+if(!audioBlob)return;
+
+let audio=new Audio(URL.createObjectURL(audioBlob));
+
+audio.play();
+
+}
+
+function saveProgress(surah){
+
+let progress=JSON.parse(localStorage.getItem("progress"))||[];
+
+if(!progress.includes(surah)){
+
+progress.push(surah);
+
+}
+
+localStorage.setItem("progress",JSON.stringify(progress));
+
+showProgress();
+
+}
+
+function showProgress(){
+
+let progress=JSON.parse(localStorage.getItem("progress"))||[];
+
+document.getElementById("progress").innerText=
+"Memorized: "+progress.join(", ");
+
+}
+
+showProgress();
+
+</script>
+
+</body>
+</html>
